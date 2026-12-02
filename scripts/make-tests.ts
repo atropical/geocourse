@@ -34,6 +34,11 @@ const block = spec.slice(spec.indexOf("## 9. Example")).match(/```json\n([\s\S]*
 if (!block) throw new Error("section 9 example not found in the spec");
 const exampleText = block[1] + "\n";
 const example: Json = JSON.parse(exampleText);
+// Section 9.1 river example, verbatim.
+const riverBlock = spec.slice(spec.indexOf("### 9.1 River example")).match(/```json\n([\s\S]*?)\n```/);
+if (!riverBlock) throw new Error("section 9.1 river example not found in the spec");
+const riverText = riverBlock[1] + "\n";
+const river: Json = JSON.parse(riverText);
 
 // A closed local-frame track: 100 m straights joined by two left-hand
 // semicircles of radius 30 m, ridden anticlockwise from the south-west
@@ -175,6 +180,7 @@ const cases: Case[] = [
     description: "The stadium loop ridden as 3 laps, with left-hand traffic, Vienna Convention signs and UK markings.",
     course: mutate(loop, (c) => { c.id = "test-stadium-laps"; c.laps = 3; c.roadRules = { driveSide: "left", signs: "vienna", markings: "GB" }; }),
   },
+  { file: "valid/example-river.geocourse.json", valid: true, description: "The river example from section 9.1: 300 m of river with a current and a grade II rapid.", text: riverText },
   {
     file: "invalid/01-type.geocourse.json", valid: false, rule: 1, message: 'type must be "Course"',
     description: 'type is "course", not "Course".', course: mutate(example, (c) => { c.type = "course"; }),
@@ -268,6 +274,41 @@ const cases: Case[] = [
     description: "roadRules.driveSide is \"centre\".",
     course: mutate(example, (c) => { c.roadRules = { driveSide: "centre" }; }),
   },
+  {
+    file: "invalid/18-water-kind.geocourse.json", valid: false, rule: 18, message: "waterway water must be one of",
+    description: 'A waterway with water "pond".',
+    course: mutate(river, (c) => { ranges(c, "waterway").properties.water = "pond"; }),
+  },
+  {
+    file: "invalid/18-current-overlap.geocourse.json", valid: false, rule: 18, message: "current overlaps",
+    description: "The first current runs to 250 m, over the second from 200 m.",
+    course: mutate(river, (c) => { ranges(c, "current").to = 250; }),
+  },
+  {
+    file: "invalid/18-rapid-grade.geocourse.json", valid: false, rule: 18, message: "rapid grade must be an integer from 1 to 6",
+    description: "A rapid of grade 7; the international scale stops at VI.",
+    course: mutate(river, (c) => { ranges(c, "hazard").properties.grade = 7; }),
+  },
+  {
+    file: "invalid/19-current-on-road.geocourse.json", valid: false, rule: 19, message: "current must lie within a waterway range",
+    description: "The ramp from section 9 with a current on the road.",
+    course: mutate(example, (c) => { c.ranges.push({ type: "current", from: 0, to: 25, properties: { speed: 1 } }); }),
+  },
+  {
+    file: "invalid/19-water-surface-on-road.geocourse.json", valid: false, rule: 19, message: 'water surface "freshwater" must lie within a waterway range',
+    description: "The ramp from section 9 with a freshwater surface and no waterway.",
+    course: mutate(example, (c) => { Object.assign(ranges(c, "surface").properties, { crr: 0, grip: 1, surface: "freshwater" }); delete ranges(c, "surface").properties.smoothness; }),
+  },
+  {
+    file: "invalid/19-waterway-surface.geocourse.json", valid: false, rule: 19, message: "surface within a waterway must be",
+    description: "The river from section 9.1 with an asphalt surface.",
+    course: mutate(river, (c) => { Object.assign(ranges(c, "surface").properties, { crr: 0.004, grip: 0.8, surface: "asphalt" }); }),
+  },
+  {
+    file: "invalid/19-road-on-water.geocourse.json", valid: false, rule: 19, message: "road overlaps a waterway range",
+    description: "The river from section 9.1 with a road range over it.",
+    course: mutate(river, (c) => { c.ranges.splice(2, 0, { type: "road", from: 0, to: 300, properties: { highway: "path" } }); }),
+  },
 ];
 
 rmSync(join(out, "valid"), { recursive: true, force: true });
@@ -278,7 +319,7 @@ for (const c of cases) writeFileSync(join(out, c.file), c.text ?? format(c.cours
 
 const manifest = {
   format: "0.1",
-  description: "GeoCourse 0.1 test files. A validator must accept every valid file and reject every invalid one with an error of the given code (R1 to R17, the rules of section 8); message is a substring of the reference validator's error.",
+  description: "GeoCourse 0.1 test files. A validator must accept every valid file and reject every invalid one with an error of the given code (R1 to R19, the rules of section 8); message is a substring of the reference validator's error.",
   tests: cases.map(({ file, valid, rule, code, message, description }) => ({ file, valid, ...(valid ? {} : { ...(rule ? { rule } : {}), code: code ?? `R${rule}`, message }), description })),
 };
 writeFileSync(join(out, "manifest.json"), format(manifest) + "\n");

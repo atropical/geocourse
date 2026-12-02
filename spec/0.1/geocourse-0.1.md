@@ -12,7 +12,9 @@ GeoCourse was started by Strōq and is owned by no single app. It is free for an
 
 ## 1. Introduction
 
-GeoCourse is a JSON format for one rideable cycling course: the route, its elevation, and the road along it (surface, width, bends, structures, climbs and markers). Any indoor-cycling app, trainer, route planner or editor can read and write it. It is small, self-describing and simple to parse.
+GeoCourse is a JSON format for one course: the route, its elevation, and the road or water along it (surface, width, current, bends, structures, climbs and markers). Any indoor training app, smart trainer, route planner or editor can read and write it. It is small, self-describing and simple to parse.
+
+Which sports a course suits follows from what it is built on: a road course is for riding or running, a waterway course for rowing or paddling. There is no `sports` field; a reader decides from the `road` and `waterway` ranges. Game rules such as gates, power targets and penalties are not course data and stay in extensions (section 10).
 
 How any app stores, sells, draws or serves courses is out of scope. A reference writer and validator ship with the spec; they do not define the format. The spec, schema, registry and test files live at geocourse.org.
 
@@ -20,7 +22,7 @@ How any app stores, sells, draws or serves courses is out of scope. A reference 
 
 - **Self-contained.** A file is fully rideable offline. Nothing needs a lookup table, a server or an OpenStreetMap query.
 - **Distance is the spine.** Everything is placed by distance along the route, so physics never depends on drawing.
-- **Physics values travel with the road.** Each surface carries its own rolling resistance and grip, so two apps ride the same file the same way.
+- **Physics values travel with the course.** Each surface carries its own rolling resistance and grip, and each stretch of water its current, so two apps ride the same file the same way.
 - **Real-world links are provenance, not dependencies.** OpenStreetMap ids say where data came from; the values themselves are copied in.
 - **One way to say each thing.** Where a value can be derived (grade from elevation, heading from geometry), the spec says which one wins.
 - **Extensible without breaking.** Readers ignore what they don't know, unless the file says an extension is required.
@@ -110,11 +112,11 @@ Both use the same sampling rule. With step s, there are n = ceil(`length` / s) +
 - **Grade wins for physics.** When `grade` is present it is the riding grade and readers MUST use it for resistance, in place of the elevation slope. It MAY be smoothed, but over any 1 km its integral MUST match the change in elevation within 2 m, so climbs add up.
 - **Derived grade.** When absent: gradeᵢ = (eᵢ₊₁ − eᵢ₋₁) / (dᵢ₊₁ − dᵢ₋₁), one-sided at the ends of an open course, wrapping on a closed one.
 - **Heading.** When absent, it is the bearing of the geometry at d. When both exist, `heading` wins for wind and trainer data, geometry wins for drawing. Writers MUST store a heading that rounds to 360° as 0.
-- `bendRadiusLimit`: metres. When given, the `bend` ranges are complete up to that radius (5.4).
+- `bendRadiusLimit`: metres. When given, the `bend` ranges are complete up to that radius (5.6).
 
 ## 5. Ranges
 
-Everything about the road is a range along d.
+Everything about the road or water is a range along d.
 
 ### 5.1 Range object
 
@@ -128,13 +130,13 @@ Everything about the road is a range along d.
 
 ### 5.2 `surface` (MUST cover the course)
 
-Surface ranges MUST cover [0, `length`] with no gaps and no overlaps. Physics members are REQUIRED; readers MUST use them as given and MUST NOT replace them from the OSM tags.
+Surface ranges MUST cover [0, `length`] with no gaps and no overlaps, on water as on land. Physics members are REQUIRED; readers MUST use them as given and MUST NOT replace them from the OSM tags.
 
 | Property | Req. | Meaning |
 |---|---|---|
 | `crr` | MUST | Rolling-resistance coefficient |
 | `grip` | MUST | Tyre-on-road friction coefficient, dry tarmac about 0.8; used for both cornering and braking |
-| `surface` | SHOULD | OSM value: `asphalt`, `concrete`, `paving_stones`, `sett`, `compacted`, `fine_gravel`, `gravel`, `dirt`, `grass`, `mud`, … |
+| `surface` | SHOULD | OSM value: `asphalt`, `concrete`, `paving_stones`, `sett`, `compacted`, `fine_gravel`, `gravel`, `dirt`, `grass`, `mud`, …; on water `freshwater`, `saltwater` or `brackish` (MUST within a `waterway`) |
 | `smoothness` | MAY | OSM value: `excellent` to `impassable` |
 | `tracktype` | MAY | OSM value: `grade1` to `grade5` |
 | `name` | MAY | Display text, for example “Pavé sector 12” |
@@ -158,9 +160,17 @@ Typical dry values for road-bike tyres (informative), with the matching OSM tags
 
 Packed snow on the road is a surface. Rain, wet roads and ice from the weather are ride conditions, not course data.
 
+**Water surfaces.** Within a `waterway` range the surface is one of three GeoCourse values, not OSM ones: `freshwater`, `saltwater` or `brackish`. Outside a `waterway` range these values MUST NOT be used. Rolling resistance does not apply on water, so `crr` is 0; `grip` has no meaning on water and writers SHOULD write 1. What the value tells a reader is the water's density, which sets how high a hull floats and so its drag (informative):
+
+| Surface | Water | Density |
+|---|---|---|
+| `freshwater` | Rivers, lakes, canals | about 1000 kg/m³ |
+| `saltwater` | Open sea | about 1025 kg/m³ |
+| `brackish` | Estuaries, lagoons, the Baltic | between the two |
+
 ### 5.3 `road`
 
-The way the course runs on: a road, cycle path, track or trail. Road ranges SHOULD cover the whole course; a new range starts wherever a value changes.
+The way the course runs on over land: a road, cycle path, track or trail. Road ranges SHOULD cover every part of the course that is on land; a new range starts wherever a value changes. Road and `waterway` ranges MUST NOT overlap.
 
 | Property | Req. | Meaning |
 |---|---|---|
@@ -171,7 +181,25 @@ The way the course runs on: a road, cycle path, track or trail. Road ranges SHOU
 
 Width lets a reader draw the road at the right size, keep riders on it, and judge room for passing and drafting. It has no physics effect. OSM often has no `width` tag, so writers SHOULD estimate one and mark it `estimated`. A designed course's width is exact; mark it `design`. When width is missing, readers SHOULD assume one from `highway` (informative: primary 7 m, residential 5 m, cycleway 2.5 m, track 3 m, path 1.5 m).
 
-### 5.4 `bend`
+### 5.4 `waterway`
+
+The water the course runs on: a river, lake, sea or canal. The sibling of `road`: waterway ranges SHOULD cover every part of the course that is on water, a new range starts wherever a value changes, and they MUST NOT overlap `road` ranges. The surface within a waterway MUST be a water value (5.2).
+
+| Property | Req. | Meaning |
+|---|---|---|
+| `water` | MUST | `"river"`, `"lake"`, `"sea"` or `"canal"` |
+| `width` | MAY | Metres of open water across the course, > 0 |
+| `name` | MAY | Display text, for example “River Thames” |
+
+Like road width, `width` is for drawing and placing boats side by side; it has no physics effect. The range MAY carry an `osm` link (section 6) to the `waterway=*` or `natural=water` elements it came from.
+
+### 5.5 `current`
+
+The speed of the water along the course. `speed` MUST: metres per second, positive with the course direction, negative against it. Current ranges MUST NOT overlap, and MUST lie within `waterway` ranges. Where there is no current range the water is still (speed 0).
+
+A current changes how a course rides, so it is core, not an extension: readers MUST apply it. Informative: a boat's speed over the course is its speed through the water plus `speed`; drag comes from the speed through the water. A reader advances d by speed over the course, so a rower holding 4 m/s through the water covers d at 5 m/s on a 1 m/s current and 3 m/s against it.
+
+### 5.6 `bend`
 
 `radius` MUST (m, at the tightest point, > 0), `direction` MUST (`"left"` or `"right"`), `apex` MUST (d of the tightest point, within the range; where the radius stays within 1 % of its minimum over a stretch, as on a constant-radius arc, the middle of that stretch).
 
@@ -180,23 +208,25 @@ Width lets a reader draw the road at the right size, keep riders on it, and judg
 - **What counts.** A bend is a stretch where r stays below `bendRadiusLimit`. Writers SHOULD use 400 m. Road authorities design cycle curves for a side friction of about 0.2 to 0.3, far below the tyre limit: AASHTO asks for 27 m at 30 km/h, the UK's LTN 1/20 for 25 m, the Dutch CROW manual for 20 m. At that comfort level a 400 m bend is taken at about 110 km/h, so 400 m covers every bend a rider would ease off for, even on fast descents. When the limit is given, every such stretch MUST be listed. A stretch that turns one way and then the other is split where the direction changes, so each bend turns one way. Two bends in the same direction less than 10 m apart are one bend. Bends MUST NOT overlap.
 - **Safe speed** is the reader's business. Informative: two speeds matter. The comfortable speed, v = √(0.25 · g · r), matches what road authorities design for and suits slow-down cues. The limit, v = √(grip · g · r) with grip at the apex, is where tyres slide and suits crash rules. Both apply to the whole bend so warnings come early. Unpaved surfaces need 1.5 to 2 times the radius for the same speed (ECF), which their lower grip already gives.
 
-### 5.5 `climb`
+### 5.7 `climb`
 
 `name` MAY, `category` MAY (`"4"`, `"3"`, `"2"`, `"1"`, `"HC"`). Gain and average grade come from the profile; readers compute them.
 
-### 5.6 `segment`
+### 5.8 `segment`
 
 A timed stretch for results. Range `id` MUST be present and stay the same across course versions while `from`, `to` and the road under it are unchanged; if the stretch changes, the `id` MUST change, so old times are never compared against a different road. `name` MAY.
 
-### 5.7 `structure`
+### 5.9 `structure`
 
 `kind` MUST: `bridge`, `tunnel` or `building_passage`. `name` MAY. For drawing, lighting and GPS-style effects; no physics effect.
 
-### 5.8 `hazard`
+### 5.10 `hazard`
 
-`kind` MUST: `cattle_grid`, `speed_bump`, `railway_crossing`, `ford`, `gate` or an extension value. Usually a point. Readers MAY warn or slow the rider; the spec sets no physics effect.
+`kind` MUST: `cattle_grid`, `speed_bump`, `railway_crossing`, `ford`, `gate`, `rapid`, `weir` or an extension value. Usually a point. Readers MAY warn or slow the rider; the spec sets no physics effect.
 
-### 5.9 `marker`
+On water: `rapid` is a stretch of broken water, with an optional `grade`, an integer from 1 to 6 on the international river scale (I to VI); `weir` is a low dam across the water, usually a point.
+
+### 5.11 `marker`
 
 `kind` MUST: `start`, `finish`, `summit`, `sprint`, `feed`, `town`, `viewpoint`, `sign` or `info`. `name` and `text` MAY. Usually a point. An open course SHOULD have `start` at 0 and `finish` at `length`. A closed course SHOULD have `start` at 0 and MUST NOT have a `finish`: the lap count is `laps` (section 3), or the reader's when absent, and where a ride ends is up to the reader.
 
@@ -222,7 +252,8 @@ A range MAY name the OpenStreetMap elements it came from:
 | `surface`, `smoothness`, `tracktype` | `surface` (writer also sets `crr`, `grip`) |
 | `highway`, `name`, `ref`, `width`, `lanes`, `lit`, `cycleway` | `road` |
 | `bridge=yes`, `tunnel=yes`, `tunnel=building_passage` | `structure` |
-| `barrier=cattle_grid`, `traffic_calming=bump`, `railway=level_crossing`, `ford=yes`, `barrier=gate` | `hazard` (node, usually a point) |
+| `waterway=river`, `canal`, `natural=water` (with `water=lake`), coastline or sea | `waterway` |
+| `barrier=cattle_grid`, `traffic_calming=bump`, `railway=level_crossing`, `ford=yes`, `barrier=gate`, `waterway=weir`, `whitewater=rapid` | `hazard` (node, usually a point) |
 | `natural=peak`, `place=town` or `village` | `marker` |
 
 **Data licence.** The spec puts no licence on courses. Authors are responsible for meeting the terms of their sources. A file SHOULD state its own `licence` and carry the `attribution` its sources require; for OpenStreetMap data that is ODbL 1.0 and “© OpenStreetMap contributors”.
@@ -273,6 +304,8 @@ A file is valid only when all of these hold. A JSON Schema (https://geocourse.or
 15. A closed course has no `finish` marker.
 16. `laps`, when present, is an integer of 1 or more, and the course is closed.
 17. `roadRules`, when present, has `driveSide` `"left"` or `"right"`; `signs` is a lowercase id or `vendor:name`, and `markings` the same or an upper-case two-letter country code. An id not in the registry is a warning, not an error.
+18. Every `waterway` has `water` `"river"`, `"lake"`, `"sea"` or `"canal"` and, when given, `width` > 0; every `current` has a finite `speed`, and current ranges do not overlap; a `rapid` `grade`, when given, is an integer from 1 to 6.
+19. `current` ranges and water surfaces (`freshwater`, `saltwater`, `brackish`) lie within `waterway` ranges; the surface within a `waterway` is a water value; `road` and `waterway` ranges do not overlap.
 
 Test files are published at https://geocourse.org/tests/0.1/: valid files a reader must accept and ride to known results, and invalid files, one per rule, that a validator must reject.
 
@@ -333,12 +366,47 @@ A 25 m test course at a steady 8 %, heading east. With step 10 there are four sa
 
 No bend ranges: the road is straight, and `bendRadiusLimit` says the list is complete. `acme_scenery` is used but not required, so a reader without it rides the course the same way.
 
+### 9.1 River example (informative)
+
+A 300 m stretch of river, falling 0.6 m, heading north with no geometry. The current runs with the course at 1.2 m/s, then at 2.5 m/s through a grade II rapid.
+
+```json
+{
+  "$schema": "https://geocourse.org/schema/0.1/geocourse.schema.json",
+  "type": "Course",
+  "format": "0.1",
+  "id": "example-river",
+  "version": 1,
+  "name": "Example river",
+  "length": 300,
+  "closed": false,
+  "licence": "CC0-1.0",
+  "profile": {
+    "step": 50,
+    "elevation": { "scale": 0.1, "values": [1000, 999, 998, 997, 996, 995, 994] },
+    "heading": { "scale": 0.1, "values": [0, 0, 0, 0, 0, 0, 0] }
+  },
+  "ranges": [
+    { "type": "marker", "from": 0, "to": 0, "properties": { "kind": "start" } },
+    { "type": "waterway", "from": 0, "to": 300,
+      "properties": { "water": "river", "width": 40, "name": "Example River" } },
+    { "type": "surface", "from": 0, "to": 300,
+      "properties": { "crr": 0, "grip": 1, "surface": "freshwater" } },
+    { "type": "current", "from": 0, "to": 200, "properties": { "speed": 1.2 } },
+    { "type": "current", "from": 200, "to": 300, "properties": { "speed": 2.5 } },
+    { "type": "hazard", "from": 220, "to": 240, "properties": { "kind": "rapid", "grade": 2 } },
+    { "type": "marker", "from": 300, "to": 300, "properties": { "kind": "finish" } }
+  ]
+}
+```
+
 ## 10. Scope, changes and open questions
 
 **Out of scope for the core spec**
 
 - Storage, access control and distribution (buckets, keys, signed links, server endpoints).
-- The rider physics model and game rules (crashes, braking input, drafting). A reference physics model can become an informative appendix, so apps have a shared starting point without it being mandatory.
+- Which sports may use a course: that follows from its `road` and `waterway` ranges, so there is no `sports` field.
+- The rider physics model and game rules (crashes, braking input, drafting, gates, power targets, penalties). Game rules belong in extensions. A reference physics model can become an informative appendix, so apps have a shared starting point without it being mandatory.
 - Assistive features: slow-down cues, brake points, racing line. Readers compute them, as racing games do, from geometry, `width`, bends and surface; the file only supplies those inputs.
 - Scenery. It belongs to a companion spec, GeoCourse Scenery (draft outline at [`spec/scenery-0.1/`](../scenery-0.1/geocourse-scenery-0.1.md)), which points at a course by `id` and `version`. Like OpenStreetMap data against map styles, it says what is where, independent of any renderer: land shape, water, ground cover, objects by kind and position, structures by type and span, and a licence per asset. Meshes, levels of detail, shaders and looks, tiling and streaming are not standardised by either spec: they belong to each app's own scenery package. Scenery data only says what is where: every app is free to draw, model, level and stream it however it wants, readers MAY ignore it entirely, and there is no conformance requirement on rendering. Course files SHOULD NOT carry scenery in extensions beyond small hints (a tile size, a style name), so the course stays small and its `version` moves only when the road does.
 - Branching routes. One file is one path.

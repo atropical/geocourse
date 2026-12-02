@@ -1,6 +1,6 @@
 {
   "format": "0.1",
-  "description": "GeoCourse 0.1 test files. A validator must accept every valid file and reject every invalid one with an error of the given code (R1 to R17, the rules of section 8); message is a substring of the reference validator's error.",
+  "description": "GeoCourse 0.1 test files. A validator must accept every valid file and reject every invalid one with an error of the given code (R1 to R19, the rules of section 8); message is a substring of the reference validator's error.",
   "tests": [
     {
       "file": "valid/example-ramp.geocourse.json",
@@ -26,6 +26,11 @@
       "file": "valid/stadium-laps.geocourse.json",
       "valid": true,
       "description": "The stadium loop ridden as 3 laps, with left-hand traffic, Vienna Convention signs and UK markings."
+    },
+    {
+      "file": "valid/example-river.geocourse.json",
+      "valid": true,
+      "description": "The river example from section 9.1: 300 m of river with a current and a grade II rapid."
     },
     {
       "file": "invalid/01-type.geocourse.json",
@@ -178,6 +183,62 @@
       "code": "R17",
       "message": "driveSide must be \"left\" or \"right\"",
       "description": "roadRules.driveSide is \"centre\"."
+    },
+    {
+      "file": "invalid/18-water-kind.geocourse.json",
+      "valid": false,
+      "rule": 18,
+      "code": "R18",
+      "message": "waterway water must be one of",
+      "description": "A waterway with water \"pond\"."
+    },
+    {
+      "file": "invalid/18-current-overlap.geocourse.json",
+      "valid": false,
+      "rule": 18,
+      "code": "R18",
+      "message": "current overlaps",
+      "description": "The first current runs to 250 m, over the second from 200 m."
+    },
+    {
+      "file": "invalid/18-rapid-grade.geocourse.json",
+      "valid": false,
+      "rule": 18,
+      "code": "R18",
+      "message": "rapid grade must be an integer from 1 to 6",
+      "description": "A rapid of grade 7; the international scale stops at VI."
+    },
+    {
+      "file": "invalid/19-current-on-road.geocourse.json",
+      "valid": false,
+      "rule": 19,
+      "code": "R19",
+      "message": "current must lie within a waterway range",
+      "description": "The ramp from section 9 with a current on the road."
+    },
+    {
+      "file": "invalid/19-water-surface-on-road.geocourse.json",
+      "valid": false,
+      "rule": 19,
+      "code": "R19",
+      "message": "water surface \"freshwater\" must lie within a waterway range",
+      "description": "The ramp from section 9 with a freshwater surface and no waterway."
+    },
+    {
+      "file": "invalid/19-waterway-surface.geocourse.json",
+      "valid": false,
+      "rule": 19,
+      "code": "R19",
+      "message": "surface within a waterway must be",
+      "description": "The river from section 9.1 with an asphalt surface."
+    },
+    {
+      "file": "invalid/19-road-on-water.geocourse.json",
+      "valid": false,
+      "rule": 19,
+      "code": "R19",
+      "message": "road overlaps a waterway range",
+      "description": "The river from section 9.1 with a road range over it."
     }
   ]
 }

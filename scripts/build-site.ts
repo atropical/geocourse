@@ -143,7 +143,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 // Home.
-page("/", "GeoCourse: a proposed open standard for cycling courses", render(read("README.md"), "README.md"));
+page("/", "GeoCourse: a proposed open standard for courses", render(read("README.md"), "README.md"));
 
 // Spec.
 page("/spec/0.1/", "GeoCourse specification, draft 0.1", render(read("spec/0.1/geocourse-0.1.md"), "spec/0.1/geocourse-0.1.md"));

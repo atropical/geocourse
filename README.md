@@ -1,10 +1,10 @@
 # GeoCourse
 
-GeoCourse is a proposed open standard for cycling courses: road, height, surface and scenery in one file. It is free to implement, and no app owns it.
+GeoCourse is a proposed open standard for courses on road and water: route, height, surface and current in one file. It is free to implement, and no app owns it.
 
 | | |
 |---|---|
-| **Title** | GeoCourse: a format for rideable cycling courses |
+| **Title** | GeoCourse: a format for rideable courses |
 | **Version** | 0.1 (draft) |
 | **Status** | Proposed open standard, draft for comment |
 | **This version** | https://geocourse.org/spec/0.1/ |
@@ -14,17 +14,17 @@ GeoCourse is a proposed open standard for cycling courses: road, height, surface
 | **Feedback** | Issues at https://geocourse.org/feedback/ |
 | **Changes** | Proposed by issue, then pull request; see [Contributing](CONTRIBUTING.md#process) |
 
-GeoCourse is a JSON format for one rideable cycling course: the route, its elevation, and the road along it — surface, width, bends, structures, climbs and markers — with the physics values a simulator needs. Any indoor-cycling app, smart trainer, route planner or editor can read and write it.
+GeoCourse is a JSON format for one course: the route, its elevation, and the road or water along it — surface, width, current, bends, structures, climbs and markers — with the physics values a simulator needs. Any indoor training app, smart trainer, route planner or editor can read and write it.
 
 ## Why
 
-No open format carries a rideable course together with the road data physics needs. GPX and FIT carry a track and points, but no surfaces, bends or grip, so two apps riding the same GPX file give different results. Each indoor-cycling app keeps its own closed course format, so courses cannot move between apps and every app redoes the same road-data work.
+No open format carries a rideable course together with the road data physics needs. GPX and FIT carry a track and points, but no surfaces, bends or grip, so two apps riding the same GPX file give different results. Each indoor training app keeps its own closed course format, so courses cannot move between apps and every app redoes the same road-data work.
 
 GeoCourse puts the road into the file. Everything is placed by distance along the route, each surface carries its own rolling resistance and grip, and a file is fully rideable offline with no lookups. OpenStreetMap ids are kept as provenance, never as dependencies.
 
 ## Who it is for
 
-- **Indoor-cycling apps and trainers** that want to ride courses from anywhere, the same way every time.
+- **Indoor training apps and trainers** (cycling, running, rowing, paddling) that want to ride courses from anywhere, the same way every time.
 - **Route planners and editors** that want to export a course with its road data intact.
 - **Course authors** who want their work to outlive any one app.
 

@@ -1,7 +1,7 @@
 {
   "registry": "kinds",
   "format": "0.1",
-  "description": "kind values per range type (spec 5.7 to 5.9). Extension values are written vendor:name.",
+  "description": "kind values per range type (spec 5.9 to 5.11). Extension values are written vendor:name.",
   "entries": [
     { "type": "structure", "kind": "bridge", "since": "0.1", "osm": "bridge=yes" },
     { "type": "structure", "kind": "tunnel", "since": "0.1", "osm": "tunnel=yes" },
@@ -11,6 +11,8 @@
     { "type": "hazard", "kind": "railway_crossing", "since": "0.1", "osm": "railway=level_crossing" },
     { "type": "hazard", "kind": "ford", "since": "0.1", "osm": "ford=yes" },
     { "type": "hazard", "kind": "gate", "since": "0.1", "osm": "barrier=gate" },
+    { "type": "hazard", "kind": "rapid", "since": "0.1", "osm": "whitewater=rapid" },
+    { "type": "hazard", "kind": "weir", "since": "0.1", "osm": "waterway=weir" },
     { "type": "marker", "kind": "start", "since": "0.1" },
     { "type": "marker", "kind": "finish", "since": "0.1" },
     { "type": "marker", "kind": "summit", "since": "0.1", "osm": "natural=peak" },
