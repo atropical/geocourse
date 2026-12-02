@@ -5,7 +5,7 @@ The registry lists the names GeoCourse files use, so names never collide (spec 7
 | File | Lists |
 |---|---|
 | [`range-types.json`](range-types.json) | Range types (spec 5) |
-| [`kinds.json`](kinds.json) | `kind` values for `structure`, `hazard` and `marker` (spec 5.7 to 5.9) |
+| [`kinds.json`](kinds.json) | `kind` values for `structure`, `hazard` and `marker` (spec 5.9 to 5.11) |
 | [`extensions.json`](extensions.json) | Extension names and vendor prefixes (spec 7) |
 | [`road-standards.json`](road-standards.json) | Sign and marking standard ids for `roadRules` (spec 3) |
 | [`attribution-licences.json`](attribution-licences.json) | SPDX licence ids that make `attribution` required (rule 14) |

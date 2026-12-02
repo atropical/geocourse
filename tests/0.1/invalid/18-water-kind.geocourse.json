@@ -1,0 +1,85 @@
+{
+  "$schema": "https://geocourse.org/schema/0.1/geocourse.schema.json",
+  "type": "Course",
+  "format": "0.1",
+  "id": "example-river",
+  "version": 1,
+  "name": "Example river",
+  "length": 300,
+  "closed": false,
+  "licence": "CC0-1.0",
+  "profile": {
+    "step": 50,
+    "elevation": {
+      "scale": 0.1,
+      "values": [1000, 999, 998, 997, 996, 995, 994]
+    },
+    "heading": {
+      "scale": 0.1,
+      "values": [0, 0, 0, 0, 0, 0, 0]
+    }
+  },
+  "ranges": [
+    {
+      "type": "marker",
+      "from": 0,
+      "to": 0,
+      "properties": {
+        "kind": "start"
+      }
+    },
+    {
+      "type": "waterway",
+      "from": 0,
+      "to": 300,
+      "properties": {
+        "water": "pond",
+        "width": 40,
+        "name": "Example River"
+      }
+    },
+    {
+      "type": "surface",
+      "from": 0,
+      "to": 300,
+      "properties": {
+        "crr": 0,
+        "grip": 1,
+        "surface": "freshwater"
+      }
+    },
+    {
+      "type": "current",
+      "from": 0,
+      "to": 200,
+      "properties": {
+        "speed": 1.2
+      }
+    },
+    {
+      "type": "current",
+      "from": 200,
+      "to": 300,
+      "properties": {
+        "speed": 2.5
+      }
+    },
+    {
+      "type": "hazard",
+      "from": 220,
+      "to": 240,
+      "properties": {
+        "kind": "rapid",
+        "grade": 2
+      }
+    },
+    {
+      "type": "marker",
+      "from": 300,
+      "to": 300,
+      "properties": {
+        "kind": "finish"
+      }
+    }
+  ]
+}

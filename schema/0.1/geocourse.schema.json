@@ -243,8 +243,37 @@
               "properties": {
                 "required": ["kind"],
                 "properties": {
-                  "kind": { "anyOf": [{ "enum": ["cattle_grid", "speed_bump", "railway_crossing", "ford", "gate"] }, { "$ref": "#/$defs/vendorValue" }] }
+                  "kind": { "anyOf": [{ "enum": ["cattle_grid", "speed_bump", "railway_crossing", "ford", "gate", "rapid", "weir"] }, { "$ref": "#/$defs/vendorValue" }] },
+                  "grade": { "type": "integer", "minimum": 1, "maximum": 6 }
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "waterway" } } },
+          "then": {
+            "required": ["properties"],
+            "properties": {
+              "properties": {
+                "required": ["water"],
+                "properties": {
+                  "water": { "enum": ["river", "lake", "sea", "canal"] },
+                  "width": { "type": "number", "exclusiveMinimum": 0 },
+                  "name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "current" } } },
+          "then": {
+            "required": ["properties"],
+            "properties": {
+              "properties": {
+                "required": ["speed"],
+                "properties": { "speed": { "type": "number" } }
               }
             }
           }

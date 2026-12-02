@@ -11,7 +11,7 @@ export interface Issue {
   severity: Severity;
   /** Rule number in spec section 8, when the issue breaks one. */
   rule?: number;
-  /** "R1" to "R17" for section 8 rules, "encoding" for spec 2, "structure" for the shape of sections 3 to 7, "spec" for other spec text. */
+  /** "R1" to "R19" for section 8 rules, "encoding" for spec 2, "structure" for the shape of sections 3 to 7, "spec" for other spec text. */
   code: string;
   /** JSON Pointer to the offending value. */
   path: string;
@@ -35,10 +35,12 @@ export const TOLERANCE = {
   maxResample: 10_000_000,
 } as const;
 
-const CORE_TYPES = new Set(["surface", "road", "bend", "climb", "segment", "structure", "hazard", "marker"]);
+const CORE_TYPES = new Set(["surface", "road", "bend", "climb", "segment", "structure", "hazard", "marker", "waterway", "current"]);
+const WATERS = ["river", "lake", "sea", "canal"];
+const WATER_SURFACES = ["freshwater", "saltwater", "brackish"];
 const KINDS: Record<string, string[]> = {
   structure: ["bridge", "tunnel", "building_passage"],
-  hazard: ["cattle_grid", "speed_bump", "railway_crossing", "ford", "gate"],
+  hazard: ["cattle_grid", "speed_bump", "railway_crossing", "ford", "gate", "rapid", "weir"],
   marker: ["start", "finish", "summit", "sprint", "feed", "town", "viewpoint", "sign", "info"],
 };
 const VENDOR_VALUE = /^[a-z0-9]+:[a-z0-9_]+$/;
@@ -123,6 +125,8 @@ class Validator {
     this.rule14();
     this.rule16();
     this.rule17();
+    this.rule18(ranges);
+    this.rule19(ranges);
     this.otherSpecText(ranges, profileOk);
   }
 
@@ -518,6 +522,60 @@ class Validator {
     }
   }
 
+  private rule18(ranges: Range[]) {
+    for (const r of ranges) {
+      const p = `/ranges/${r.index}/properties`;
+      if (r.type === "waterway") {
+        if (!WATERS.includes(r.props.water as string)) this.err(18, `${p}/water`, `waterway water must be one of ${WATERS.join(", ")}`);
+        if ("width" in r.props && !(isNum(r.props.width) && r.props.width > 0)) this.err(18, `${p}/width`, "waterway width must be a number > 0");
+      } else if (r.type === "current") {
+        if (!isNum(r.props.speed)) this.err(18, `${p}/speed`, "current speed must be a finite number");
+      } else if (r.type === "hazard" && r.props.kind === "rapid" && "grade" in r.props) {
+        const g = r.props.grade;
+        if (!(Number.isInteger(g) && (g as number) >= 1 && (g as number) <= 6)) this.err(18, `${p}/grade`, "rapid grade must be an integer from 1 to 6");
+      }
+    }
+    const eps = TOLERANCE.distance;
+    const parts = ranges.filter((r) => r.type === "current").flatMap((r) => this.pieces(r).map(([x, y]) => ({ x, y, i: r.index }))).sort((u, w) => u.x - w.x);
+    for (let k = 1; k < parts.length; k++)
+      if (parts[k].x < parts[k - 1].y - eps) this.err(18, `/ranges/${parts[k].i}`, `current overlaps /ranges/${parts[k - 1].i}`);
+  }
+
+  /** Merged pieces of the given ranges, sorted. */
+  private union(rs: Range[]): [number, number][] {
+    const eps = TOLERANCE.distance;
+    const out: [number, number][] = [];
+    for (const [a, b] of rs.flatMap((r) => this.pieces(r)).sort((u, w) => u[0] - w[0])) {
+      const last = out[out.length - 1];
+      if (last && a <= last[1] + eps) last[1] = Math.max(last[1], b);
+      else out.push([a, b]);
+    }
+    return out;
+  }
+
+  /** Metres of [a, b] covered by merged pieces. */
+  private covered(a: number, b: number, u: [number, number][]): number {
+    let sum = 0;
+    for (const [x, y] of u) sum += Math.max(0, Math.min(b, y) - Math.max(a, x));
+    return sum;
+  }
+
+  private rule19(ranges: Range[]) {
+    const eps = TOLERANCE.distance;
+    const water = this.union(ranges.filter((r) => r.type === "waterway"));
+    const inside = (r: Range) =>
+      this.pieces(r).every(([a, b]) => (b - a <= eps ? water.some(([x, y]) => a >= x - eps && a <= y + eps) : this.covered(a, b, water) >= b - a - eps));
+    const onWater = (r: Range) => this.pieces(r).some(([a, b]) => this.covered(a, b, water) > eps);
+    for (const r of ranges) {
+      const p = `/ranges/${r.index}`;
+      const waterSurface = r.type === "surface" && WATER_SURFACES.includes(r.props.surface as string);
+      if (r.type === "current" && !inside(r)) this.err(19, p, "current must lie within a waterway range");
+      else if (waterSurface && !inside(r)) this.err(19, `${p}/properties/surface`, `water surface "${String(r.props.surface)}" must lie within a waterway range`);
+      else if (r.type === "surface" && !waterSurface && onWater(r)) this.err(19, `${p}/properties/surface`, `surface within a waterway must be ${WATER_SURFACES.join(", ")}`);
+      else if (r.type === "road" && onWater(r)) this.err(19, p, "road overlaps a waterway range");
+    }
+  }
+
   /** Rule 15, then MUST and SHOULD text outside section 8, reported as warnings. */
   private otherSpecText(ranges: Range[], profileOk: boolean) {
     for (const r of ranges) {
@@ -549,8 +607,8 @@ class Validator {
         if (r.type === "marker" && r.props.kind === "finish") this.err(15, `/ranges/${r.index}`, "a closed course must not have a finish marker");
     } else {
       const at = (kind: string, d: number) => ranges.some((r) => r.type === "marker" && r.props.kind === kind && Math.abs(r.from - d) <= TOLERANCE.distance);
-      if (!at("start", 0)) this.warn("spec", "/ranges", "open course has no start marker at 0 (spec 5.9 SHOULD)");
-      if (!at("finish", this.length)) this.warn("spec", "/ranges", "open course has no finish marker at length (spec 5.9 SHOULD)");
+      if (!at("start", 0)) this.warn("spec", "/ranges", "open course has no start marker at 0 (spec 5.11 SHOULD)");
+      if (!at("finish", this.length)) this.warn("spec", "/ranges", "open course has no finish marker at length (spec 5.11 SHOULD)");
     }
   }
 }
@@ -570,13 +628,13 @@ export interface MeasuredBend {
   direction: "left" | "right";
   from: number;
   to: number;
-  /** Smallest measured radius, and the apex as spec 5.4 defines it: the middle of the run within 1 % of that radius. */
+  /** Smallest measured radius, and the apex as spec 5.6 defines it: the middle of the run within 1 % of that radius. */
   radius: number;
   apex: number;
 }
 
 /**
- * Measures bends as spec 5.4 defines them: geometry resampled at 1 m, radius
+ * Measures bends as spec 5.6 defines them: geometry resampled at 1 m, radius
  * r = window ÷ |Δψ| with Δψ the unwrapped heading change over d ± 10 m. Where
  * the spec is silent this follows the reference writer: the window is clamped
  * at the ends of an open course and divided by the shorter span, a stretch is

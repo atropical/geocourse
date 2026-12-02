@@ -19,7 +19,7 @@ const { valid, issues } = validateText(text);
 
 | Code | Severity | Meaning |
 |---|---|---|
-| `R1` to `R15` | error | A rule of section 8 is broken |
+| `R1` to `R19` | error | A rule of section 8 is broken |
 | `encoding` | error | Not I-JSON (spec 2): byte-order mark, duplicate member names, integers beyond ±2⁵³, or not JSON at all |
 | `structure` | error | A required member is missing or has the wrong type (sections 3 to 7), matching what the schema checks |
 | `R10`, `R14` | warning | Bend completeness not checked (no geometry); a licence id not on the registry's attribution list |
@@ -29,7 +29,7 @@ Other spec text outside section 8 is reported as warnings.
 
 ## Where the spec leaves a choice open
 
-Rule 9 windows and rule 10 measuring follow the spec as written (sections 5.4 and 8). These remaining choices are the validator's own. They will move into the spec as it settles.
+Rule 9 windows and rule 10 measuring follow the spec as written (sections 5.6 and 8). These remaining choices are the validator's own. They will move into the spec as it settles.
 
 - **Sample counts.** ceil(`length` / step) treats a quotient within 1 part in 10⁹ of a whole number as that number, so 0.3 / 0.1 counts as 3, not 4.
 - **Distances.** Geodesic on the WGS 84 ellipsoid (spec 2), by Vincenty's inverse formula. For the rare nearly antipodal pair where Vincenty does not converge it falls back to a great-circle distance on a sphere of the ellipsoid's mean radius. Equality of distances allows 10⁻⁶ m.

@@ -4,6 +4,11 @@ Spec, schema and validator versions. Dates are UTC.
 
 ## Unreleased
 
+- Spec 0.1: water courses (#5). New range types `waterway` (5.4: `water` river, lake, sea or canal; optional `width`) and `current` (5.5: `speed` in m/s, readers MUST apply it); hazard kinds `rapid` (optional `grade` 1 to 6) and `weir`; water surfaces `freshwater`, `saltwater` and `brackish`; rules 18 and 19; river example in 9.1. Sections 5.4 to 5.9 renumbered 5.6 to 5.11. "Cycling course" becomes "course"; sports follow from what a course is built on, with no `sports` field, and game rules stay in extensions.
+- Schema 0.1: `waterway`, `current`, hazard `rapid`/`weir` with `grade`.
+- Registry: range types `waterway`, `current`; hazard kinds `rapid`, `weir`.
+- Validator: rules 18 and 19.
+- Tests: valid river example; invalid water kind, overlapping currents, rapid grade 7, current on a road, water surface on a road, asphalt on a waterway, road over a waterway.
 - Spec 0.1: optional `laps` on closed courses (rule 16); optional `roadRules` with `driveSide`, `signs` and `markings` (rule 17); section 7 shows wrong against right for extension names (`vendor_feature`) and extension types and kinds (`vendor:name`); section 10 moves scenery to a renderer-independent companion spec and says course extensions SHOULD NOT carry it beyond small hints.
 - Spec: GeoCourse Scenery 0.1 outline at `spec/scenery-0.1/` (scope only).
 - Schema 0.1: `laps`, `roadRules`.
