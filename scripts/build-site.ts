@@ -116,7 +116,7 @@ function page(path: string, title: string, body: string) {
 <script src="/toc.js" defer></script>
 </head>
 <body>
-<header><a class="brand" href="/">GeoCourse</a><nav>${nav}</nav></header>
+<header><a class="brand" href="/">GeoCourse</a><nav>${nav}</nav><a class="repo" href="/source/">Source</a></header>
 <main>
 ${body}
 </main>
