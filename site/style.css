@@ -8,13 +8,14 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e6e8ea; --muted: #9aa3ab; --bg: #15171a; --line: #2e3339; --code: #1e2226; --link: #7cb6ff; }
+  :root { --fg: #e6e8ea; --muted: #9aa3ab; --bg: #0a0b0d; --line: #24282d; --code: #14171a; --link: #7cb6ff; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--fg); background: var(--bg); font: 17px/1.6 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; }
 header, main, footer { max-width: 50rem; margin: 0 auto; padding: 0 1.25rem; }
 header { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; padding-top: 1.25rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
+.repo svg { vertical-align: -3px; margin-right: .35rem; }
 .repo { margin-left: auto; color: var(--muted); text-decoration: none; }
 .repo:hover { color: var(--fg); }
 nav { display: flex; flex-wrap: wrap; gap: 1rem; }
