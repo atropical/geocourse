@@ -84,4 +84,4 @@ Full texts: [`spec/LICENSE`](spec/LICENSE) (CC BY 4.0), [`LICENSE`](LICENSE) (Ap
 
 ## Origin
 
-Strōq started GeoCourse and uses it, but no app owns it. Atropical maintains the repository and the site until there are enough implementers to share that work.
+[Strōq](https://stroq.club), an indoor training app for rowing machines, treadmills and bikes, started GeoCourse and uses it, but no app owns it. [Atropical](https://atropical.no), the Norwegian design and engineering studio behind Strōq, maintains the repository and the site until there are enough implementers to share that work.
