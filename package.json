@@ -26,6 +26,8 @@
     "site": "npm run build && node dist/scripts/build-site.js"
   },
   "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@types/node": "^26.6.6",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

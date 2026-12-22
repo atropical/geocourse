@@ -207,6 +207,16 @@ redirect("/feedback/", FEEDBACK);
 page("/404.html", "Not found", `<h1 id="not-found">Not found</h1><p>Try the <a href="/">home page</a> or the <a href="/spec/0.1/">spec</a>.</p>`);
 copyFileSync(join(root, "site/style.css"), join(out, "style.css"));
 copyFileSync(join(root, "site/toc.js"), join(out, "toc.js"));
+// Geist and Geist Mono (SIL OFL 1.1), served from the site; italics are synthesised.
+mkdirSync(join(out, "fonts"), { recursive: true });
+for (const font of ["geist", "geist-mono"]) {
+  const pkg = join(root, "node_modules/@fontsource-variable", font);
+  for (const subset of ["latin", "latin-ext"]) {
+    const file = `${font}-${subset}-wght-normal.woff2`;
+    copyFileSync(join(pkg, "files", file), join(out, "fonts", file));
+  }
+  copyFileSync(join(pkg, "LICENSE"), join(out, "fonts", `${font}-LICENSE.txt`));
+}
 copyFileSync(join(root, "CNAME"), join(out, "CNAME"));
 writeFileSync(join(out, ".nojekyll"), "");
 console.log(`site built in ${out}`);
